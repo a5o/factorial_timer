@@ -8,7 +8,6 @@
 
 // variables
 unsigned long prev_time = millis();
-bool running = false;
 int timer;
 
 // Create display object of type TM1637Display:
@@ -24,8 +23,7 @@ void setup() {
 
 void loop() {
   countdown();
-  if (! running) {
-    running=true;
+  if (timer <= 0) {
     timer = 90;
     prev_time = millis();
   }
@@ -64,8 +62,11 @@ void showtime(int s){
 }
 
 void countdown() {
+  if (timer <= 0) {
+    return;
+  }
   unsigned long current_time = millis();
-  if (running && ((current_time - prev_time >= 1000))) {  
+  if (current_time - prev_time >= 1000) {  
     prev_time = millis();
     #ifdef DEBUG
     Serial.println(timer);
@@ -73,7 +74,6 @@ void countdown() {
     showtime(timer);
     timer -= 1;
     if (timer <= 0) {
-      running = false;
       display.clear();
     }
   }
