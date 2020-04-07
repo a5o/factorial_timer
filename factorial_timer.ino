@@ -20,13 +20,15 @@ void setup() {
   #endif  
   display.clear();
   display.setBrightness(0);
-  running = true;
-  timer_time = 90;
-  start_time = millis();
 }
 
 void loop() {
   countdown();
+  if (! running) {
+    running=true;
+    timer_time = 90;
+    start_time = millis();
+  }
 }
 
 void showtime(int s){
@@ -48,12 +50,8 @@ void showtime(int s){
   mins_s = String(mins);
   seconds_s.concat(String(seconds));
   out_s = mins_s+seconds_s;
-  #ifdef DEBUG
-  Serial.println(out_s);
-  #endif
   int out;
   out = out_s.toInt();
-  //display.showNumberDec(out);
   if (out < 1000) {
     n = 3;
     p = 1;
@@ -61,7 +59,7 @@ void showtime(int s){
     n = 4;
     p = 0;
   }
-  display.showNumberDecEx(out, 0b11100000, false, n, p);
+  display.showNumberDecEx(out, 0b11100000, true, n, p);
 }
 
 void countdown() {
@@ -71,14 +69,11 @@ void countdown() {
     #ifdef DEBUG
     Serial.println(timer_time);
     #endif
-    //display.showNumberDec(timer_time);
     showtime(timer_time);
     timer_time -= 1;
     if (timer_time <= 0) {
       running = false;
       display.clear();
-      //timer_time=1000;
-      //running=true;
     }
   }
 }
