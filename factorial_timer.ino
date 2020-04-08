@@ -8,7 +8,11 @@
 
 // variables
 unsigned long prev_time = millis();
-int timer;
+int timer_down;
+int timer_up = 0;
+int timer_pre = 10;
+bool preshow = true;
+bool up = false;
 
 // Create display object of type TM1637Display:
 TM1637Display display = TM1637Display(CLK, DIO);
@@ -19,17 +23,18 @@ void setup() {
   #endif  
   display.clear();
   display.setBrightness(0);
+  //timer_down = 90;
+  up = false;
+  prev_time = millis();
 }
 
 void loop() {
   countdown();
-  if (timer <= 0) {
-    timer = 90;
-    prev_time = millis();
-  }
+  countup();
+  precount();
 }
 
-void showtime(int s){
+void showtime(int s){ // s = seconds
   String mins_s; 
   String seconds_s;
   String out_s;
@@ -51,10 +56,10 @@ void showtime(int s){
   out_s = mins_s+seconds_s; //output as string
   int out;
   out = out_s.toInt();
-  if (out < 1000) { //if less than 10 minutes show only 3 numbers
+  if (out < 1000) { // if less than 10 minutes show only 3 numbers
     n = 3;
     p = 1;
-  }else{
+  }else{ // else show 4 numbers
     n = 4;
     p = 0;
   }
@@ -62,19 +67,55 @@ void showtime(int s){
 }
 
 void countdown() {
-  if (timer <= 0) {
+  if (timer_down <= 0) {
     return;
   }
   unsigned long current_time = millis();
   if (current_time - prev_time >= 1000) {  
     prev_time = millis();
     #ifdef DEBUG
-    Serial.println(timer);
+    Serial.println(timer_down);
     #endif
-    showtime(timer);
-    timer -= 1;
-    if (timer <= 0) {
+    showtime(timer_down);
+    timer_down--;
+    if (timer_down <= 0) {
       display.clear();
     }
+  }
+}
+
+void precount(){
+  if (timer_pre < 0) {
+    return;
+  }  
+  unsigned long current_time = millis();
+  if (current_time - prev_time >= 500) {
+    prev_time = millis();
+    #ifdef DEBUG
+    Serial.println(timer_pre);
+    #endif
+    if (preshow) {
+      showtime(timer_pre);
+      preshow = false;
+      timer_pre--;
+    }else{
+      display.clear();
+      preshow=true;
+    }
+    //if (timer_pre <= 0) {
+    //  display.clear();
+    //}
+  }
+}
+
+void countup(){
+  unsigned long current_time = millis();
+  if ((up) & (current_time - prev_time >= 1000)) {
+    prev_time = millis();
+    #ifdef DEBUG
+    Serial.println(timer_up);
+    #endif
+    showtime(timer_up);
+    timer_up++;
   }
 }
