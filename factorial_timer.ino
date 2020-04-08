@@ -10,9 +10,26 @@
 unsigned long prev_time = millis();
 int timer_down;
 int timer_up = 0;
-int timer_pre = 10;
+int timer_pre = -1;
 bool preshow = true;
 bool up = false;
+
+// You can set the individual segments per digit to spell words or create other symbols:
+const uint8_t pr_1[] = {
+  SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
+  SEG_E | SEG_G | SEG_DP,                // r.
+  SEG_DP,
+  SEG_B | SEG_C                          // 1
+};
+
+
+// You can set the individual segments per digit to spell words or create other symbols:
+const uint8_t pr_2[] = {
+  SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
+  SEG_E | SEG_G | SEG_DP,                // r.
+  SEG_DP,
+  SEG_A | SEG_B | SEG_G | SEG_E | SEG_D  // 2
+};
 
 // Create display object of type TM1637Display:
 TM1637Display display = TM1637Display(CLK, DIO);
@@ -26,6 +43,7 @@ void setup() {
   //timer_down = 90;
   up = false;
   prev_time = millis();
+  display.setSegments(pr_2);
 }
 
 void loop() {
@@ -102,7 +120,7 @@ void precount(){
       display.clear();
       preshow=true;
     }
-    //if (timer_pre <= 0) {
+    //if (timer_pre == 0) {
     //  display.clear();
     //}
   }
