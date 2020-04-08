@@ -2,10 +2,9 @@
 
 #define DEBUG 1
 
-// LCD connections pins:
+// connections pins:
 #define CLK 2
 #define DIO 3
-
 int buzzer = 4;
 
 // variables
@@ -16,7 +15,6 @@ int timer_pre = -1;
 bool preshow = true;
 bool up = false;
 
-// You can set the individual segments per digit to spell words or create other symbols:
 const uint8_t pr_1[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
   SEG_E | SEG_G | SEG_DP,                // r.
@@ -25,12 +23,18 @@ const uint8_t pr_1[] = {
 };
 
 
-// You can set the individual segments per digit to spell words or create other symbols:
 const uint8_t pr_2[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
   SEG_E | SEG_G | SEG_DP,                // r.
   SEG_DP,
   SEG_A | SEG_B | SEG_G | SEG_E | SEG_D  // 2
+};
+
+const uint8_t pr_3[] = {
+  SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
+  SEG_E | SEG_G | SEG_DP,                // r.
+  SEG_DP,
+  SEG_A | SEG_B | SEG_C | SEG_D | SEG_G  // 3
 };
 
 // Create display object of type TM1637Display:
@@ -42,10 +46,10 @@ void setup() {
   #endif  
   display.clear();
   display.setBrightness(0);
-  timer_down = 10;
+  timer_down = -1;
   up = false;
   prev_time = millis();
-  //display.setSegments(pr_2);
+  //display.setSegments(pr_3);
   timer_pre = -1;
 }
 
