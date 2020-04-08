@@ -10,7 +10,7 @@ int buzzer = 4;
 
 // variables
 unsigned long prev_time = millis();
-int timer_down;
+int timer_down = -1;
 int timer_up = 0;
 int timer_pre = -1;
 bool preshow = true;
@@ -42,11 +42,11 @@ void setup() {
   #endif  
   display.clear();
   display.setBrightness(0);
-  //timer_down = 90;
+  timer_down = 10;
   up = false;
   prev_time = millis();
   //display.setSegments(pr_2);
-  timer_pre = 10;
+  timer_pre = -1;
 }
 
 void loop() {
@@ -88,7 +88,7 @@ void showtime(int s){ // s = seconds
 }
 
 void countdown() {
-  if (timer_down <= 0) {
+  if (timer_down < 0) {
     return;
   }
   unsigned long current_time = millis();
@@ -99,8 +99,8 @@ void countdown() {
     #endif
     showtime(timer_down);
     timer_down--;
-    if (timer_down <= 0) {
-      display.clear();
+    if (timer_down < 0) {
+      tone(buzzer, 1760, 250);
     }
   }
 }
@@ -120,7 +120,7 @@ void precount(){
       if (timer_pre > 0) {
         tone(buzzer, 1319, 50);
       }else{
-        tone(buzzer, 1760, 150);
+        tone(buzzer, 1760, 250);
       }
       preshow = false;
       timer_pre--;
