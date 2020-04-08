@@ -6,6 +6,8 @@
 #define CLK 2
 #define DIO 3
 
+int buzzer = 4;
+
 // variables
 unsigned long prev_time = millis();
 int timer_down;
@@ -43,7 +45,8 @@ void setup() {
   //timer_down = 90;
   up = false;
   prev_time = millis();
-  display.setSegments(pr_2);
+  //display.setSegments(pr_2);
+  timer_pre = 10;
 }
 
 void loop() {
@@ -114,15 +117,17 @@ void precount(){
     #endif
     if (preshow) {
       showtime(timer_pre);
+      if (timer_pre > 0) {
+        tone(buzzer, 1319, 50);
+      }else{
+        tone(buzzer, 1760, 150);
+      }
       preshow = false;
       timer_pre--;
     }else{
       display.clear();
       preshow=true;
     }
-    //if (timer_pre == 0) {
-    //  display.clear();
-    //}
   }
 }
 
