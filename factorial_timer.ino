@@ -17,7 +17,8 @@ int timer_pre = -1;
 bool preshow = true;
 bool up = false;
 unsigned long last_read = millis();
-float factor = 9;
+float factor = 10;
+char mode = -1;
 
 const uint8_t pr_1[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
@@ -61,9 +62,36 @@ void setup() {
 
 void loop() {
   read_receiver();
+  mode_config();
   countdown();
   countup();
   precount();
+}
+
+void mode_config() {
+  switch (mode){
+    case 0:
+    {
+      if (timer_pre <= 0) {
+        up = true;
+      }
+      break;
+    }
+    case 2:
+    {
+      if ((timer_pre <= 0) & (timer_down<=0)) {
+        timer_down = 60;
+      }
+      break;
+    }
+    case 3:
+    {
+      if ((timer_pre <= 0) & (timer_down<=0)){
+        timer_down = 180;
+      }
+      break;
+    }
+  }
 }
 
 void read_receiver () {
@@ -77,27 +105,46 @@ void read_receiver () {
           display.setSegments(pr_1);
           delay(1000);
           display.clear();
-          up = true;
+          preshow = true;
+          timer_pre = 5;
+          timer_up = 0;
+          timer_down = -1;
+          mode = 0;
           break;
         case 0xFF30CF: 
           #ifdef DEBUG
           Serial.println("1"); 
           #endif 
           if (up) {
+            tone(buzzer, 1319, 25);
             timer_down = (timer_up-1)*factor;
-            timer_up = 0;
             up = false;
+            mode = 1;
           }
           break;
         case 0xFF18E7: 
           #ifdef DEBUG
           Serial.println("2");
-          #endif    
+          #endif  
+          display.setSegments(pr_2);
+          delay(1000);
+          display.clear();
+          timer_pre = 5;
+          timer_down = -1;
+          mode = 2;
+          up = false;  
           break;
         case 0xFF7A85: 
           #ifdef DEBUG
           Serial.println("3"); 
-          #endif   
+          #endif 
+          display.setSegments(pr_3);
+          delay(1000);
+          display.clear(); 
+          timer_pre = 5;
+          timer_down = -1;
+          mode = 3;
+          up = false;  
           break;
         #ifdef DEBUG
         default:
