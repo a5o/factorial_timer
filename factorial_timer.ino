@@ -1,4 +1,5 @@
 #include <TM1637Display.h>
+#include <IRremote.h>
 
 #define DEBUG 1
 
@@ -6,6 +7,7 @@
 #define CLK 2
 #define DIO 3
 int buzzer = 4;
+int RECV_PIN = 7;
 
 // variables
 unsigned long prev_time = millis();
@@ -14,6 +16,8 @@ int timer_up = 0;
 int timer_pre = -1;
 bool preshow = true;
 bool up = false;
+unsigned long last_read = millis();
+float factor = 9;
 
 const uint8_t pr_1[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
@@ -40,23 +44,70 @@ const uint8_t pr_3[] = {
 // Create display object of type TM1637Display:
 TM1637Display display = TM1637Display(CLK, DIO);
 
+// IR receiver
+IRrecv irrecv(RECV_PIN);
+
+decode_results results;
+
 void setup() {
   #ifdef DEBUG
   Serial.begin(9600);
   #endif  
+  irrecv.enableIRIn(); // Start the receiver
   display.clear();
   display.setBrightness(0);
-  timer_down = -1;
-  up = false;
   prev_time = millis();
-  //display.setSegments(pr_3);
-  timer_pre = -1;
 }
 
 void loop() {
+  read_receiver();
   countdown();
   countup();
   precount();
+}
+
+void read_receiver () {
+  if ((millis() - last_read) > 500) { // debounce
+    if (irrecv.decode(&results)) {
+      switch(results.value){
+        case 0xFF6897:
+          #ifdef DEBUG 
+          Serial.println("0");  
+          #endif  
+          display.setSegments(pr_1);
+          delay(1000);
+          display.clear();
+          up = true;
+          break;
+        case 0xFF30CF: 
+          #ifdef DEBUG
+          Serial.println("1"); 
+          #endif 
+          if (up) {
+            timer_down = (timer_up-1)*factor;
+            timer_up = 0;
+            up = false;
+          }
+          break;
+        case 0xFF18E7: 
+          #ifdef DEBUG
+          Serial.println("2");
+          #endif    
+          break;
+        case 0xFF7A85: 
+          #ifdef DEBUG
+          Serial.println("3"); 
+          #endif   
+          break;
+        #ifdef DEBUG
+        default:
+          Serial.println(results.value,HEX);
+        #endif
+      }
+      last_read = millis();
+      irrecv.resume(); // Receive the next value
+    }
+  }
 }
 
 void showtime(int s){ // s = seconds
