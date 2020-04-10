@@ -6,8 +6,8 @@
 // connections pins:
 #define CLK 2
 #define DIO 3
-int buzzer = 4;
-int RECV_PIN = 7;
+#define buzzer 8
+#define RECV_PIN 7
 
 // variables
 unsigned long prev_time = millis();
@@ -19,6 +19,7 @@ bool up = false;
 unsigned long last_read = millis();
 float factor = 10;
 char mode = -1;
+bool down = false;
 
 const uint8_t pr_1[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
@@ -79,14 +80,14 @@ void mode_config() {
     }
     case 2:
     {
-      if ((timer_pre <= 0) & (timer_down<=0)) {
+      if ((down)) {
         timer_down = 60;
       }
       break;
     }
     case 3:
     {
-      if ((timer_pre <= 0) & (timer_down<=0)){
+      if ((down)){
         timer_down = 180;
       }
       break;
@@ -95,10 +96,11 @@ void mode_config() {
 }
 
 void read_receiver () {
-  if ((millis() - last_read) > 500) { // debounce
+  if ((millis() - last_read) > 100) { // debounce
     if (irrecv.decode(&results)) {
       switch(results.value){
         case 0xFF6897:
+        {
           #ifdef DEBUG 
           Serial.println("0");  
           #endif  
@@ -111,7 +113,9 @@ void read_receiver () {
           timer_down = -1;
           mode = 0;
           break;
-        case 0xFF30CF: 
+        }
+        case 0xFF30CF:
+        { 
           #ifdef DEBUG
           Serial.println("1"); 
           #endif 
@@ -122,7 +126,9 @@ void read_receiver () {
             mode = 1;
           }
           break;
+        }
         case 0xFF18E7: 
+        {
           #ifdef DEBUG
           Serial.println("2");
           #endif  
@@ -134,7 +140,9 @@ void read_receiver () {
           mode = 2;
           up = false;  
           break;
+        }
         case 0xFF7A85: 
+        {
           #ifdef DEBUG
           Serial.println("3"); 
           #endif 
@@ -146,9 +154,25 @@ void read_receiver () {
           mode = 3;
           up = false;  
           break;
+        }
+        case 0xFFE21D:
+        {
+          #ifdef DEBUG
+          Serial.println("Stop"); 
+          #endif 
+          display.clear();
+          tone(buzzer, 1319, 25);
+          timer_pre = -1;
+          timer_down = -1;
+          mode = -1;
+          up = false;
+          break;
+        }
         #ifdef DEBUG
         default:
+        {
           Serial.println(results.value,HEX);
+        }
         #endif
       }
       last_read = millis();
@@ -193,6 +217,7 @@ void countdown() {
   if (timer_down < 0) {
     return;
   }
+  down=false;
   unsigned long current_time = millis();
   if (current_time - prev_time >= 1000) {  
     prev_time = millis();
@@ -223,6 +248,7 @@ void precount(){
         tone(buzzer, 1319, 50);
       }else{
         tone(buzzer, 1760, 250);
+        down=true;
       }
       preshow = false;
       timer_pre--;
