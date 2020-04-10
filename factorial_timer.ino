@@ -1,5 +1,5 @@
 #include <TM1637Display.h>
-#include <IRremote.h>
+#include "SR04.h"
 
 #define DEBUG 1
 
@@ -7,7 +7,8 @@
 #define CLK 2
 #define DIO 3
 #define buzzer 8
-#define RECV_PIN 7
+#define TRIG_PIN 7
+#define ECHO_PIN 6
 
 // variables
 unsigned long prev_time = millis();
@@ -18,8 +19,7 @@ bool preshow = true;
 bool up = false;
 unsigned long last_read = millis();
 float factor = 10;
-char mode = -1;
-bool down = false;
+int mode = -1;
 
 const uint8_t pr_1[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
@@ -46,60 +46,67 @@ const uint8_t pr_3[] = {
 // Create display object of type TM1637Display:
 TM1637Display display = TM1637Display(CLK, DIO);
 
-// IR receiver
-IRrecv irrecv(RECV_PIN);
-
-decode_results results;
+// Ultrasonic sensor
+SR04 sr04 = SR04(ECHO_PIN,TRIG_PIN);
+long dist;
+int min_dist = 50;
 
 void setup() {
   #ifdef DEBUG
   Serial.begin(9600);
   #endif  
-  irrecv.enableIRIn(); // Start the receiver
   display.clear();
   display.setBrightness(0);
   prev_time = millis();
 }
 
 void loop() {
-  read_receiver();
-  mode_config();
+  read_sensor();
+  //mode_config();
   countdown();
   countup();
   precount();
 }
 
-void mode_config() {
-  switch (mode){
-    case 0:
-    {
-      if (timer_pre <= 0) {
-        up = true;
+void read_sensor () {
+  if ((millis() - last_read) > 1000) { // debounce
+    dist=sr04.Distance(); 
+    if (dist <= min_dist) {
+      #ifdef DEBUG 
+      Serial.print(dist);
+      Serial.println(" cm");  
+      #endif 
+      if (mode < 3) {
+        mode++;
+        #ifdef DEBUG 
+        Serial.print("mode: ");
+        Serial.println(mode);  
+        #endif 
+        last_read = millis();
+      }else{
+        mode = -1;
+        #ifdef DEBUG 
+        Serial.print("mode: ");
+        Serial.println(mode);  
+        #endif 
+        last_read = millis();
       }
-      break;
-    }
-    case 2:
-    {
-      if ((down)) {
-        timer_down = 60;
-      }
-      break;
-    }
-    case 3:
-    {
-      if ((down)){
-        timer_down = 180;
-      }
-      break;
+      set_mode();
     }
   }
 }
 
-void read_receiver () {
-  if ((millis() - last_read) > 100) { // debounce
-    if (irrecv.decode(&results)) {
-      switch(results.value){
-        case 0xFF6897:
+void set_mode() {
+  switch(mode){
+        case -1:
+        {
+          display.clear();
+          timer_pre = -1;
+          timer_down = -1;
+          up = false;
+          break;
+        }
+        case 0:
         {
           #ifdef DEBUG 
           Serial.println("0");  
@@ -111,10 +118,10 @@ void read_receiver () {
           timer_pre = 5;
           timer_up = 0;
           timer_down = -1;
-          mode = 0;
+          up = true;
           break;
         }
-        case 0xFF30CF:
+        case 1:
         { 
           #ifdef DEBUG
           Serial.println("1"); 
@@ -123,11 +130,10 @@ void read_receiver () {
             tone(buzzer, 1319, 25);
             timer_down = (timer_up-1)*factor;
             up = false;
-            mode = 1;
           }
           break;
         }
-        case 0xFF18E7: 
+        case 2: 
         {
           #ifdef DEBUG
           Serial.println("2");
@@ -137,11 +143,10 @@ void read_receiver () {
           display.clear();
           timer_pre = 5;
           timer_down = -1;
-          mode = 2;
-          up = false;  
+          up = false; 
           break;
         }
-        case 0xFF7A85: 
+        case 3: 
         {
           #ifdef DEBUG
           Serial.println("3"); 
@@ -151,33 +156,9 @@ void read_receiver () {
           display.clear(); 
           timer_pre = 5;
           timer_down = -1;
-          mode = 3;
           up = false;  
           break;
         }
-        case 0xFFE21D:
-        {
-          #ifdef DEBUG
-          Serial.println("Stop"); 
-          #endif 
-          display.clear();
-          tone(buzzer, 1319, 25);
-          timer_pre = -1;
-          timer_down = -1;
-          mode = -1;
-          up = false;
-          break;
-        }
-        #ifdef DEBUG
-        default:
-        {
-          Serial.println(results.value,HEX);
-        }
-        #endif
-      }
-      last_read = millis();
-      irrecv.resume(); // Receive the next value
-    }
   }
 }
 
@@ -190,11 +171,11 @@ void showtime(int s){ // s = seconds
   
   int mins = s/60;
   int seconds = s%60;
-  #ifdef DEBUG
-  Serial.print(mins);
-  Serial.print(":");
-  Serial.println(seconds);
-  #endif
+  //#ifdef DEBUG
+  //Serial.print(mins);
+  //Serial.print(":");
+  //Serial.println(seconds);
+  //#endif
   if (seconds < 10) { 
     seconds_s = "0"; //seconds zero padding
   }
@@ -217,7 +198,6 @@ void countdown() {
   if (timer_down < 0) {
     return;
   }
-  down=false;
   unsigned long current_time = millis();
   if (current_time - prev_time >= 1000) {  
     prev_time = millis();
@@ -248,7 +228,27 @@ void precount(){
         tone(buzzer, 1319, 50);
       }else{
         tone(buzzer, 1760, 250);
-        down=true;
+        switch (mode){
+          case 0:
+          {
+            up = true;
+            timer_up = 0;
+            timer_down = -1;
+            break;
+          }
+          case 2:
+          {
+            up = false;
+            timer_down = 60;
+            break;
+          }
+          case 3:
+          {
+            up = false;
+            timer_down = 180;
+            break;
+          }
+        }
       }
       preshow = false;
       timer_pre--;
