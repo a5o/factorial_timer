@@ -1,7 +1,7 @@
 #include <TM1637Display.h>
-#include "SR04.h"
 
-#define DEBUG 1
+// switch on debug mode
+//#define DEBUG 1
 
 // connections pins:
 #define CLK 2
@@ -20,6 +20,8 @@ bool up = false;
 unsigned long last_read = millis();
 float factor = 10;
 int mode = -1;
+long dist;
+int min_dist = 30;
 
 const uint8_t pr_1[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
@@ -46,21 +48,22 @@ const uint8_t pr_3[] = {
 // Create display object of type TM1637Display:
 TM1637Display display = TM1637Display(CLK, DIO);
 
-// Ultrasonic sensor
-SR04 sr04 = SR04(ECHO_PIN,TRIG_PIN);
-long dist;
-int min_dist = 50;
-
 void setup() {
   #ifdef DEBUG
   Serial.begin(9600);
   #endif  
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(TRIG_PIN, OUTPUT);
   display.clear();
   display.setBrightness(0);
+  display.showNumberDecEx(0, 0b11100000, true, 4, 0);
   prev_time = millis();
 }
 
 void loop() {
+  //if ((mode == 3) & (timer_down <0)){
+    //mode = 0;
+  //}
   read_sensor();
   //mode_config();
   countdown();
@@ -68,9 +71,67 @@ void loop() {
   precount();
 }
 
+long distance() {
+    long d = 0;
+    long duration = 0;
+    digitalWrite(TRIG_PIN, LOW);
+    delayMicroseconds(2);
+    digitalWrite(TRIG_PIN, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(TRIG_PIN, LOW);
+    delayMicroseconds(2);
+    duration = pulseIn(ECHO_PIN, HIGH, 150000L);
+    d = duration*100/5882;
+    delay(25);
+    if (d > 100) {
+      d = 100;
+    }
+    return d;
+}
+
+int cmpfunc (const void * a, const void * b) {
+   return ( *(int*)a - *(int*)b );
+}
+
+long distance_median(int n){
+  long d;
+  long d_array[n];
+  for (int i = 0; i < n; i++) {
+    d_array[i] = distance();
+  }
+  #ifdef DEBUG 
+  Serial.print("pre-sort: ");
+  for (int i = 0; i < n; i++) {
+   Serial.print(d_array[i]); 
+   Serial.print("; ");
+  } 
+  Serial.println("");
+  #endif 
+  qsort(d_array,n,sizeof(long),cmpfunc);
+  #ifdef DEBUG 
+  Serial.print("post-sort: ");
+  for (int i = 0; i < n; i++) {
+   Serial.print(d_array[i]); 
+   Serial.print("; ");
+  } 
+  Serial.println("");
+  #endif 
+  d = d_array[n/2];
+  #ifdef DEBUG
+  Serial.print("median: ");
+  Serial.println(d);
+  #endif
+  return d;
+}
+
+
+
 void read_sensor () {
+  if (timer_pre >= 0) { //don't read during precount
+    return;
+  }
   if ((millis() - last_read) > 1000) { // debounce
-    dist=sr04.Distance(); 
+    dist=distance_median(3); 
     if (dist <= min_dist) {
       #ifdef DEBUG 
       Serial.print(dist);
@@ -101,6 +162,7 @@ void set_mode() {
         case -1:
         {
           display.clear();
+          display.showNumberDecEx(0, 0b11100000, true, 4, 0);
           timer_pre = -1;
           timer_down = -1;
           up = false;
@@ -208,6 +270,9 @@ void countdown() {
     timer_down--;
     if (timer_down < 0) {
       tone(buzzer, 1760, 250);
+      if (mode == 3){
+        mode = -1;
+      }
     }
   }
 }
