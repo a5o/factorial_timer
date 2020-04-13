@@ -21,7 +21,7 @@ unsigned long last_read = millis();
 float factor = 10;
 int mode = -1;
 long dist;
-int min_dist = 30;
+int min_dist = 50;
 
 const uint8_t pr_1[] = {
   SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
