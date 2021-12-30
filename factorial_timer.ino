@@ -20,25 +20,37 @@ long dist;
 int min_dist = 50;
 
 const uint8_t pr_1[] = {
-  SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
-  SEG_E | SEG_G | SEG_DP,                // r.
-  SEG_DP,
-  SEG_B | SEG_C                          // 1
+  //SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
+  //SEG_E | SEG_G | SEG_DP,                // r.
+  //SEG_DP,
+  //SEG_B | SEG_C                          // 1
+  SEG_A | SEG_F | SEG_G | SEG_C | SEG_D, // S
+  SEG_F | SEG_D | SEG_B, // v
+  SEG_F | SEG_E, // i
+  SEG_F | SEG_E | SEG_D // l
 };
 
 
 const uint8_t pr_2[] = {
-  SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
-  SEG_E | SEG_G | SEG_DP,                // r.
-  SEG_DP,
-  SEG_A | SEG_B | SEG_G | SEG_E | SEG_D  // 2
+  //SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
+  //SEG_E | SEG_G | SEG_DP,                // r.
+  //SEG_DP,
+  //SEG_A | SEG_B | SEG_G | SEG_E | SEG_D  // 2
+  SEG_A | SEG_F | SEG_G | SEG_C | SEG_D, // S
+  SEG_F | SEG_E | SEG_G | SEG_D, //t
+  SEG_E | SEG_G | SEG_C | SEG_D, //o
+  SEG_F | SEG_A | SEG_B | SEG_G | SEG_E //p
 };
 
 const uint8_t pr_3[] = {
-  SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
-  SEG_E | SEG_G | SEG_DP,                // r.
-  SEG_DP,
-  SEG_A | SEG_B | SEG_C | SEG_D | SEG_G  // 3
+  //SEG_E | SEG_F | SEG_A | SEG_B | SEG_G, // P
+  //SEG_E | SEG_G | SEG_DP,                // r.
+  //SEG_DP,
+  //SEG_A | SEG_B | SEG_C | SEG_D | SEG_G  // 3
+  SEG_E | SEG_F | SEG_A | SEG_G, // F
+  SEG_F | SEG_E, // i
+  SEG_E | SEG_G | SEG_C, // n
+  SEG_A | SEG_F | SEG_E | SEG_D | SEG_C //g
 };
 
 // Create display object of type TM1637Display:
@@ -123,7 +135,7 @@ void set_mode() {
           #ifdef DEBUG
           Serial.println("1"); 
           #endif 
-          //tone(buzzer, 1319, 25);
+          tone(buzzer, 1319, 25);
           timer_down = (timer_up-1)*factor;
           timer_up = -1;
           break;
@@ -137,7 +149,7 @@ void set_mode() {
           delay(1000);
           display.clear();
           precount();
-          timer_down = 180;
+          timer_down = 60;
           timer_up = -1;
           break;
         }
@@ -150,7 +162,7 @@ void set_mode() {
           delay(1000);
           display.clear(); 
           precount();
-          timer_down = 300;
+          timer_down = 180;
           timer_up = -1;
           break;
         }
@@ -205,6 +217,9 @@ void countdown() {
       tone(buzzer, 1760, 250);
       if (mode == 3){
         mode = -1;
+        display.clear();
+        display.setBrightness(0);
+        display.showNumberDecEx(0, 0b11100000, true, 4, 0);
       }
     }
   }
