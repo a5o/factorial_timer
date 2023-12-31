@@ -13,6 +13,7 @@
 unsigned long prev_time = millis();
 int timer_down = -1;
 int timer_up = -1;
+int timer_inter = -1;
 unsigned long last_read = millis();
 float factor = 10;
 int mode = -1;
@@ -75,7 +76,7 @@ void loop() {
 
 
 void read_button () {
-  if ((millis() - last_read) > 250) { // debounce
+  if ((millis() - last_read) > 500) { // debounce
     int reading;
     for (int i=0;i<4;i++) {
       reading=digitalRead(button_pin); 
@@ -115,6 +116,7 @@ void set_mode() {
           display.clear();
           display.showNumberDecEx(0, 0b11100000, true, 4, 0);
           timer_down = -1;
+					timer_inter = -1;
           break;
         }
         case 0:
@@ -128,9 +130,10 @@ void set_mode() {
           precount();
           timer_up = 0;
           timer_down = -1;
+					timer_inter = -1;
           break;
         }
-        case 1:
+        case 1: //Devel
         { 
           #ifdef DEBUG
           Serial.println("1"); 
@@ -138,9 +141,10 @@ void set_mode() {
           tone(buzzer, 1319, 25);
           timer_down = (timer_up-1)*factor;
           timer_up = -1;
+					timer_inter = 0;
           break;
         }
-        case 2: 
+        case 2: //Stop
         {
           #ifdef DEBUG
           Serial.println("2");
@@ -148,12 +152,13 @@ void set_mode() {
           display.setSegments(pr_2);
           delay(1000);
           display.clear();
-          precount();
-          timer_down = 60;
+          //precount();
+          timer_down = 30;
           timer_up = -1;
+					timer_inter = -1;
           break;
         }
-        case 3: 
+        case 3: //Fix
         {
           #ifdef DEBUG
           Serial.println("3"); 
@@ -161,9 +166,10 @@ void set_mode() {
           display.setSegments(pr_3);
           delay(1000);
           display.clear(); 
-          precount();
-          timer_down = 180;
+          //precount();
+          timer_down = 90;
           timer_up = -1;
+					timer_inter = 0;
           break;
         }
   }
@@ -213,8 +219,16 @@ void countdown() {
     #endif
     showtime(timer_down);
     timer_down--;
+		if (timer_inter >= 0){
+      timer_inter++;
+		}	
+		if (timer_inter >= 31 && timer_down > 0){
+      tone(buzzer, 1319, 50);
+      timer_inter=0;
+		}
     if (timer_down < 0) {
       tone(buzzer, 1760, 250);
+			timer_inter = -1;
       if (mode == 3){
         mode = -1;
         display.clear();
