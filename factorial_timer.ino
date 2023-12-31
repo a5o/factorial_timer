@@ -50,8 +50,8 @@ const uint8_t pr_3[] = {
   //SEG_A | SEG_B | SEG_C | SEG_D | SEG_G  // 3
   SEG_E | SEG_F | SEG_A | SEG_G, // F
   SEG_F | SEG_E, // i
-  SEG_E | SEG_G | SEG_C, // n
-  SEG_A | SEG_F | SEG_E | SEG_D | SEG_C //g
+  SEG_A | SEG_B | SEG_C | SEG_D,
+  SEG_A | SEG_F | SEG_E | SEG_D //X
 };
 
 // Create display object of type TM1637Display:
@@ -104,6 +104,7 @@ void read_button () {
         #endif 
         last_read = millis();
       }
+      tone(buzzer, 1319, 30);
       set_mode();
     }
   }
@@ -211,29 +212,38 @@ void countdown() {
   if (timer_down < 0) {
     return;
   }
-  unsigned long current_time = millis();
-  if (current_time - prev_time >= 1000) {  
-    prev_time = millis();
-    #ifdef DEBUG
-    Serial.println(timer_down);
-    #endif
-    showtime(timer_down);
-    timer_down--;
-		if (timer_inter >= 0){
-      timer_inter++;
-		}	
-		if (timer_inter >= 31 && timer_down > 0){
-      tone(buzzer, 1319, 50);
-      timer_inter=0;
-		}
-    if (timer_down < 0) {
-      tone(buzzer, 1760, 250);
-			timer_inter = -1;
-      if (mode == 3){
-        mode = -1;
-        display.clear();
-        display.setBrightness(0);
-        display.showNumberDecEx(0, 0b11100000, true, 4, 0);
+  while (true){
+    unsigned long current_time = millis();
+    if (current_time - prev_time >= 1000) {  
+      prev_time = millis();
+      #ifdef DEBUG
+      Serial.println(timer_down);
+      #endif
+      showtime(timer_down);
+      timer_down--;
+		  if (timer_inter >= 0){
+        timer_inter++;
+		  }	
+		  if (timer_inter >= 31 && timer_down > 0){
+        #ifdef DEBUG
+        Serial.println("intermediate timer");
+        #endif
+        tone(buzzer, 1319, 50);
+        timer_inter=0;
+		  }
+      if (timer_down < 0) {
+        tone(buzzer, 1760, 250);
+			  timer_inter = -1;
+        #ifdef DEBUG
+        Serial.println("end countdown");
+        #endif
+        if (mode == 3){
+          mode = -1;
+          display.clear();
+          display.setBrightness(0);
+          display.showNumberDecEx(0, 0b11100000, true, 4, 0);
+        }
+        break;
       }
     }
   }
